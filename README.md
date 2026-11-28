@@ -1,0 +1,74 @@
+# homelab-stats
+
+Public, aggregate-only numbers from Daniel's homelab, drawn at <https://dansagner.com/stats/>.
+
+- `data/public.json`: written by the collector every 4 hours. Totals only: no hostnames, IPs, pool or dataset names, serials, versions or per-service detail.
+- `collector/`: the script that writes it. Runs on claudesrv as the `stats` user.
+
+| Timer | When | Does |
+|---|---|---|
+| `homelab-stats-sample` | hourly | Reads the MikroTik WAN byte counters into local state (`/var/lib/homelab-stats/state.json`) |
+| `homelab-stats-publish` | 00:05, 04:05, … 20:05 | Collects TrueNAS, Scrutiny and Pi-hole numbers, builds `public.json`, commits, pushes |
+
+If a source fails, its section is carried forward from the last run and keeps its old `as_of`. The page flags data older than 12 hours as stale.
+
+Daily WAN totals start after the first full day of hourly samples; the daily DNS series fills one day at a time from the 00:05 run.
+
+## Install on claudesrv
+
+Run as a sudo-capable user. The `stats` user is separate from `claude-agent` so the agent never holds this repo's deploy key.
+
+```bash
+# 1. user, packages, code
+sudo apt install -y python3-websocket git jq
+sudo useradd --system --create-home --home-dir /home/stats --shell /usr/sbin/nologin stats
+sudo install -d -o stats -g stats -m 700 /home/stats/.ssh
+sudo install -d -m 755 /opt/homelab-stats
+sudo install -m 644 collector/homelab_stats.py /opt/homelab-stats/
+
+# 2. router key + known_hosts (router entry copied from the agent; GitHub's from its published keys)
+sudo install -o stats -g stats -m 600 ~claude-agent/.ssh/mikrotik_audit /home/stats/.ssh/mikrotik
+{ sudo ssh-keygen -F 192.168.73.1 -f ~claude-agent/.ssh/known_hosts | grep -v '^#'
+  curl -fsS https://api.github.com/meta | jq -r '.ssh_keys[] | "github.com " + .'
+} | sudo install -o stats -g stats -m 644 /dev/stdin /home/stats/.ssh/known_hosts
+
+# 3. deploy key: add the .pub to github.com/OnlyHalfTheTime/homelab-stats
+#    Settings > Deploy keys > Add, tick "Allow write access"
+sudo -u stats ssh-keygen -t ed25519 -N '' -C stats@claudesrv -f /home/stats/.ssh/homelab-stats-deploy
+sudo cat /home/stats/.ssh/homelab-stats-deploy.pub
+
+# 4. config: fill in TRUENAS_API_KEY and the PIHOLE*_URL / *_PASSWORD values
+#    from ~claude-agent/.truenas.env and ~claude-agent/.pihole.env
+sudo install -d -m 700 /etc/homelab-stats
+sudo install -m 600 collector/env.example /etc/homelab-stats/env
+sudoedit /etc/homelab-stats/env
+
+# 5. data checkout the publisher pushes from
+sudo install -d -o stats -g stats -m 700 /var/lib/homelab-stats
+sudo -u stats env GIT_SSH_COMMAND="ssh -i /home/stats/.ssh/homelab-stats-deploy -o IdentitiesOnly=yes" \
+  git clone git@github.com:OnlyHalfTheTime/homelab-stats.git /var/lib/homelab-stats/repo
+
+# 6. dry run: prints the JSON, pushes nothing
+sudo systemd-run --pty --wait --collect --uid=stats --gid=stats \
+  -p EnvironmentFile=/etc/homelab-stats/env -p StateDirectory=homelab-stats \
+  /usr/bin/python3 /opt/homelab-stats/homelab_stats.py publish --dry-run
+
+# 7. timers
+sudo install -m 644 collector/systemd/* /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now homelab-stats-sample.timer homelab-stats-publish.timer
+sudo systemctl start homelab-stats-sample.service homelab-stats-publish.service
+journalctl -u 'homelab-stats-*' -n 50
+```
+
+`DRIVES_REPLACED` in the env file is set by hand; bump it when a drive dies.
+
+## Updating the collector
+
+The timers run `/opt/homelab-stats/homelab_stats.py`, not the git checkout, so a push to this repo never runs new code on claudesrv by itself. After changing it: `git pull` somewhere on claudesrv, then `sudo install -m 644 collector/homelab_stats.py /opt/homelab-stats/`.
+
+## Notes
+
+- TrueNAS: JSON-RPC over `wss://…/api/current` (REST is gone in TrueNAS 26). Never point it at `ws://`: TrueNAS revokes an API key sent over plain HTTP.
+- Pi-hole v6 has no read-only role, so the app passwords are full admin. The collector only reads `/api/stats/summary` and logs out every time (v6 has a small session pool).
+- WAN counters reset when the router reboots; that hour counts bytes since boot.

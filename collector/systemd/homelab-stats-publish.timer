@@ -1,0 +1,10 @@
+[Unit]
+Description=Homelab stats: publish every 4 hours
+
+[Timer]
+# 5 min past, so the 00:05 run records yesterday's DNS totals after the hourly sample
+OnCalendar=*-*-* 00/4:05:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
