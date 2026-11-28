@@ -18,7 +18,13 @@ Daily WAN totals start after the first full day of hourly samples; the daily DNS
 
 Run as a sudo-capable user. The `stats` user is separate from `claude-agent` so the agent never holds this repo's deploy key.
 
+The `collector/...` paths below are relative to a checkout of this repo. `~claude-agent` is mode 700, so use your own clone, not the agent's:
+
 ```bash
+# 0. your own checkout; run everything below from it
+git clone https://github.com/OnlyHalfTheTime/homelab-stats.git ~/homelab-stats
+cd ~/homelab-stats
+
 # 1. user, packages, code
 sudo apt install -y python3-websocket git jq
 sudo useradd --system --create-home --home-dir /home/stats --shell /usr/sbin/nologin stats
@@ -37,13 +43,18 @@ sudo install -o stats -g stats -m 600 ~claude-agent/.ssh/mikrotik_audit /home/st
 sudo -u stats ssh-keygen -t ed25519 -N '' -C stats@claudesrv -f /home/stats/.ssh/homelab-stats-deploy
 sudo cat /home/stats/.ssh/homelab-stats-deploy.pub
 
-# 4. config: fill in TRUENAS_API_KEY and the PIHOLE*_URL / *_PASSWORD values
-#    from ~claude-agent/.truenas.env and ~claude-agent/.pihole.env
+# 4. config: fill in values from ~claude-agent/.truenas.env and ~claude-agent/.pihole.env.
+#    The names differ, so don't paste lines as-is:
+#      .truenas.env  TRUENAS_KEY     -> TRUENAS_API_KEY
+#      .pihole.env   PIHOLEn_URL     -> PIHOLEn_URL (same)
+#      .pihole.env   PIHOLEn_PASS    -> PIHOLEn_PASSWORD
+#    Single quotes around values are fine (systemd strips them).
+#    sudo cat ~claude-agent/.truenas.env ~claude-agent/.pihole.env
 sudo install -d -m 700 /etc/homelab-stats
 sudo install -m 600 collector/env.example /etc/homelab-stats/env
 sudoedit /etc/homelab-stats/env
 
-# 5. data checkout the publisher pushes from
+# 5. data checkout the publisher pushes from (needs the step 3 deploy key added on GitHub first)
 sudo install -d -o stats -g stats -m 700 /var/lib/homelab-stats
 sudo -u stats env GIT_SSH_COMMAND="ssh -i /home/stats/.ssh/homelab-stats-deploy -o IdentitiesOnly=yes" \
   git clone git@github.com:OnlyHalfTheTime/homelab-stats.git /var/lib/homelab-stats/repo
