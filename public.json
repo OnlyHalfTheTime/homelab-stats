@@ -1,0 +1,60 @@
+{
+ "generated": "2026-11-28T11:18-05:00",
+ "schema": 1,
+ "sections": {
+  "backups": {
+   "as_of": "2026-11-28T11:18-05:00",
+   "jobs": 2,
+   "last_success": "2026-11-28T00:07-05:00",
+   "ok": true
+  },
+  "dns": {
+   "as_of": "2026-11-28T11:18-05:00",
+   "blocklist_domains": 341927,
+   "daily": [],
+   "last24h": {
+    "blocked": 27358,
+    "total": 97693
+   },
+   "resolvers": 2
+  },
+  "drives": {
+   "as_of": "2026-11-28T11:18-05:00",
+   "count": 29,
+   "hdd": 24,
+   "raw_bytes": 100787868131328,
+   "replaced": 6,
+   "ssd": 5
+  },
+  "smart": {
+   "as_of": "2026-11-28T11:18-05:00",
+   "failing": 1,
+   "passing": 29,
+   "power_on_hours": 1901882,
+   "tracked": 30
+  },
+  "storage": {
+   "all_healthy": false,
+   "as_of": "2026-11-28T11:18-05:00",
+   "media": {
+    "size": 95932389523456,
+    "used": 39675708801024
+   },
+   "media_used_daily": [
+    {
+     "date": "2026-11-28",
+     "used": 39675708801024
+    }
+   ],
+   "pools": 3,
+   "total": {
+    "size": 98178657419264,
+    "used": 40915091779584
+   }
+  },
+  "wan": {
+   "as_of": "2026-11-28T11:18-05:00",
+   "daily": []
+  }
+ }
+}
