@@ -3,8 +3,9 @@
 
 Runs on claudesrv as the unprivileged `stats` user, from systemd timers:
 
-  homelab_stats.py sample    hourly   WAN byte counters from the MikroTik -> local state
-  homelab_stats.py publish   every 4h collect everything, write public.json, git push
+  homelab_stats.py sample     hourly   router WAN counters + uptime, Uptime Kuma status -> local state
+  homelab_stats.py speedtest  daily    one Ookla speed test -> local state
+  homelab_stats.py publish    every 4h collect everything, write public.json, git push
 
 Only aggregate numbers are published. Nothing read from an API is copied into the
 output as a string: every published field is built here from numbers we computed,
@@ -17,6 +18,9 @@ Stdlib only, plus python3-websocket (websocket-client) for TrueNAS JSON-RPC.
 from __future__ import annotations
 
 import argparse
+import contextlib
+import fcntl
+import re
 import datetime as dt
 import json
 import os
@@ -25,6 +29,7 @@ import subprocess
 import sys
 import tempfile
 import traceback
+import urllib.parse
 import urllib.request
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -80,6 +85,19 @@ def atomic_write(path: Path, text: str) -> None:
     os.replace(tmp, path)
 
 
+@contextlib.contextmanager
+def state_lock():
+    """Sample, speedtest and publish all rewrite state.json; never let two overlap."""
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+    with open(STATE_DIR / ".lock", "w") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        yield
+
+
+def last_days(series: dict, n: int = PUBLISH_DAYS, before: str | None = None) -> list[tuple[str, dict]]:
+    return [(d, v) for d, v in sorted(series.items()) if before is None or d < before][-n:]
+
+
 def prune_days(series: dict, keep: int = KEEP_DAYS) -> dict:
     cutoff = (now().date() - dt.timedelta(days=keep)).isoformat()
     return {d: v for d, v in series.items() if d >= cutoff}
@@ -87,8 +105,17 @@ def prune_days(series: dict, keep: int = KEEP_DAYS) -> dict:
 
 # ---------------------------------------------------------------- MikroTik (WAN counters)
 
-def read_wan_counters() -> tuple[int, int]:
-    """Return (rx_bytes, tx_bytes) of the WAN interface via SSH as the read-only user."""
+def routeros_seconds(v: str) -> int:
+    """RouterOS uptime, e.g. '2w1d01:09:12' or '01:09:12', to seconds."""
+    m = re.fullmatch(r"(?:(\d+)w)?(?:(\d+)d)?(\d+):(\d+):(\d+)", v.strip())
+    if not m:
+        raise ValueError(f"unexpected uptime {v!r}")
+    w, d, hh, mm, ss = (int(x or 0) for x in m.groups())
+    return (((w * 7 + d) * 24 + hh) * 60 + mm) * 60 + ss
+
+
+def read_router() -> tuple[int, int, int]:
+    """Return (rx_bytes, tx_bytes, uptime_s) via SSH as the read-only user."""
     iface = env("WAN_IFACE", "EtherWAN1")
     if not iface.replace("-", "").replace("_", "").isalnum():
         raise ValueError("WAN_IFACE has unexpected characters")
@@ -98,18 +125,20 @@ def read_wan_counters() -> tuple[int, int]:
         "-o", "ConnectTimeout=10",
         env("ROUTER_SSH", "collector@192.168.73.1"),
         f':put [/interface get [find name="{iface}"] rx-byte]; '
-        f':put [/interface get [find name="{iface}"] tx-byte]',
+        f':put [/interface get [find name="{iface}"] tx-byte]; '
+        ':put [/system resource get uptime]',
     ]
     out = subprocess.run(cmd, capture_output=True, text=True, timeout=30, check=True).stdout
-    nums = [int(x) for x in out.replace("\r", "").split() if x.isdigit()]
-    if len(nums) != 2:
+    lines = [x.strip() for x in out.replace("\r", "").splitlines() if x.strip()]
+    if len(lines) != 3 or not (lines[0].isdigit() and lines[1].isdigit()):
         raise ValueError(f"unexpected router output: {out!r}")
-    return nums[0], nums[1]
+    return int(lines[0]), int(lines[1]), routeros_seconds(lines[2])
 
 
-def cmd_sample(state: dict) -> None:
-    rx, tx = read_wan_counters()
+def sample_wan(state: dict) -> None:
+    rx, tx, uptime = read_router()
     t = now()
+    state["router"] = {"uptime_s": uptime, "ts": t.isoformat(timespec="seconds")}
     last = state.get("wan_last")
     daily = state.setdefault("wan_daily", {})
     if last:
@@ -126,7 +155,85 @@ def cmd_sample(state: dict) -> None:
         d["tx"] += dtx
     state["wan_last"] = {"rx": rx, "tx": tx, "ts": t.isoformat(timespec="seconds")}
     state["wan_daily"] = prune_days(daily)
-    log(f"wan sample rx={rx} tx={tx}")
+    log(f"wan sample rx={rx} tx={tx} uptime={uptime}")
+
+
+# ---------------------------------------------------------------- Uptime Kuma (/metrics)
+
+def kuma_statuses() -> list[int]:
+    """monitor_status value per monitor: 1 up, 0 down, 2 pending, 3 maintenance."""
+    base = env("KUMA_URL", required=True).rstrip("/")
+    req = urllib.request.Request(f"{base}/metrics")
+    # Kuma API keys go in as the basic-auth password with an empty username.
+    import base64
+    token = base64.b64encode(f":{env('KUMA_API_KEY', required=True)}".encode()).decode()
+    req.add_header("Authorization", f"Basic {token}")
+    with urllib.request.urlopen(req, timeout=30) as r:
+        text = r.read().decode()
+    out = []
+    for line in text.splitlines():
+        if line.startswith("monitor_status{"):
+            out.append(int(float(line.rsplit(" ", 1)[1])))
+    if not out:
+        raise RuntimeError("no monitor_status lines in Kuma metrics")
+    return out
+
+
+def sample_kuma(state: dict) -> None:
+    st = kuma_statuses()
+    t = now()
+    counted = [x for x in st if x in (0, 1)]          # pending / maintenance don't count either way
+    day = state.setdefault("kuma_daily", {}).setdefault(t.date().isoformat(), {"checks": 0, "up": 0})
+    day["checks"] += len(counted)
+    day["up"] += sum(counted)
+    state["kuma_daily"] = prune_days(state["kuma_daily"])
+    state["kuma_last"] = {"monitors": len(st), "up": sum(x == 1 for x in st), "ts": t.isoformat(timespec="seconds")}
+    log(f"kuma sample monitors={len(st)} up={state['kuma_last']['up']}")
+
+
+def cmd_sample(state: dict) -> bool:
+    ok = True
+    for name, fn in (("router", sample_wan), ("kuma", sample_kuma)):
+        if name == "kuma" and not env("KUMA_URL"):
+            continue
+        try:
+            fn(state)
+        except Exception as e:
+            ok = False
+            log(f"{name} sample failed: {e}")
+    return ok
+
+
+# ---------------------------------------------------------------- speed test (Ookla CLI)
+
+def cmd_speedtest(state: dict) -> None:
+    exe = env("SPEEDTEST_BIN", "/opt/homelab-stats/speedtest")
+    # The CLI writes its license acceptance under $HOME, which is read-only for the unit.
+    e = dict(os.environ, HOME=str(STATE_DIR))
+    out = subprocess.run([exe, "--accept-license", "--accept-gdpr", "--format=json"], env=e,
+                         capture_output=True, text=True, timeout=180, check=True).stdout
+    res = None
+    for line in out.splitlines():
+        try:
+            j = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(j, dict) and j.get("type") == "result":
+            res = j
+    if not res:
+        raise RuntimeError(f"no result in speedtest output: {out[-300:]!r}")
+    t = now()
+    # bandwidth is bytes/s. Server, ISP and IP in the result are deliberately ignored.
+    r = {
+        "down_mbps": round(float(res["download"]["bandwidth"]) * 8 / 1e6, 1),
+        "up_mbps": round(float(res["upload"]["bandwidth"]) * 8 / 1e6, 1),
+        "ping_ms": round(float(res["ping"]["latency"]), 1),
+    }
+    daily = state.setdefault("speed_daily", {})
+    daily[t.date().isoformat()] = r
+    state["speed_daily"] = prune_days(daily)
+    state["speed_last"] = {**r, "ts": t.isoformat(timespec="seconds")}
+    log(f"speedtest {r}")
 
 
 # ---------------------------------------------------------------- TrueNAS (JSON-RPC over wss)
@@ -193,6 +300,11 @@ def collect_truenas(state: dict) -> tuple[dict, dict, dict]:
         disks = tn.call("disk.query") or []
         repl = tn.call("replication.query") or []
         rsync = tn.call("rsynctask.query") or []
+        try:
+            nas = truenas_extras(tn, pools)
+        except Exception as e:
+            nas = None
+            log(f"truenas extras failed: {e}")
     finally:
         tn.close()
 
@@ -265,7 +377,33 @@ def collect_truenas(state: dict) -> tuple[dict, dict, dict]:
         "jobs": jobs,
         "last_success": min(last_good).isoformat(timespec="minutes") if last_good else None,
     }
-    return storage, drives, backups
+    return storage, drives, backups, nas
+
+
+def truenas_extras(tn: TrueNAS, pools: list) -> dict:
+    info = tn.call("system.info") or {}
+    apps = tn.call("app.query") or []
+    vms = tn.call("vm.query") or []
+    snaps = tn.call("pool.snapshot.query", [], {"count": True})
+    # Oldest of each pool's latest scrub (a pool whose last scan was a resilver is skipped).
+    scrubs, scrub_errors = [], 0
+    for p in pools:
+        scan = p.get("scan") or {}
+        if str(scan.get("function") or "").upper() == "SCRUB":
+            when = ts_of(scan.get("end_time"))
+            if when:
+                scrubs.append(when)
+            scrub_errors += int(scan.get("errors") or 0)
+    return {
+        "uptime_s": int(float(info.get("uptime_seconds") or 0)),
+        "apps": len(apps),
+        "apps_running": sum(str(a.get("state") or "").upper() == "RUNNING" for a in apps),
+        "vms": len(vms),
+        "vms_running": sum(str((v.get("status") or {}).get("state") or "").upper() == "RUNNING" for v in vms),
+        "snapshots": int(snaps) if isinstance(snaps, int) else len(snaps or []),
+        "last_scrub": min(scrubs).isoformat(timespec="minutes") if scrubs else None,
+        "scrub_errors": scrub_errors,
+    }
 
 
 # ---------------------------------------------------------------- Scrutiny (SMART)
@@ -362,12 +500,138 @@ def collect_dns(state: dict) -> dict:
     }
 
 
+# ---------------------------------------------------------------- Tautulli (Plex history)
+
+def tautulli(cmd: str, **params):
+    q = urllib.parse.urlencode({"apikey": env("TAUTULLI_API_KEY", required=True), "cmd": cmd, **params})
+    r = (http_json(f"{env('TAUTULLI_URL', required=True).rstrip('/')}/api/v2?{q}") or {}).get("response") or {}
+    if r.get("result") != "success":
+        raise RuntimeError(f"tautulli {cmd}: {str(r.get('message'))[:200]}")
+    return r.get("data")
+
+
+# Tautulli's series names mapped to our own labels; anything else (and "Total") is summed only.
+PLAY_KINDS = {"Movies": "movies", "TV": "tv", "Music": "music", "Live TV": "live"}
+STREAM_KINDS = {"Direct Play": "direct_play", "Direct Stream": "direct_stream", "Transcode": "transcode"}
+
+
+def plays_by_date(days: int, y_axis: str) -> dict[str, dict[str, int]]:
+    """{date: {"total": n, "movies": n, ...}} from get_plays_by_date."""
+    d = tautulli("get_plays_by_date", time_range=days, y_axis=y_axis) or {}
+    dates = [str(x)[:10] for x in d.get("categories") or []]
+    out = {dd: {"total": 0} for dd in dates}
+    for series in d.get("series") or []:
+        name = series.get("name")
+        if name == "Total":
+            continue
+        for dd, v in zip(dates, series.get("data") or []):
+            v = int(v or 0)
+            out[dd]["total"] += v
+            if name in PLAY_KINDS:
+                out[dd][PLAY_KINDS[name]] = out[dd].get(PLAY_KINDS[name], 0) + v
+    return out
+
+
+def collect_plex() -> dict:
+    lib = {"movies": 0, "shows": 0, "episodes": 0, "artists": 0, "albums": 0, "tracks": 0}
+    for s in tautulli("get_libraries") or []:
+        if not int(s.get("is_active") or 0):
+            continue
+        n = lambda k: int(s.get(k) or 0)
+        kind = s.get("section_type")
+        if kind == "movie":
+            lib["movies"] += n("count")
+        elif kind == "show":
+            lib["shows"] += n("count")
+            lib["episodes"] += n("child_count")
+        elif kind == "artist":
+            lib["artists"] += n("count")
+            lib["albums"] += n("parent_count")
+            lib["tracks"] += n("child_count")
+
+    # All-time totals: from the first play in history to today.
+    first = ((tautulli("get_history", length=1, order_column="date", order_dir="asc") or {}).get("data") or [{}])[0]
+    since = ts_of(first.get("date"))
+    today = now().date()
+    span = (today - since.date()).days + 1 if since else 1
+    all_plays = plays_by_date(span, "plays")
+    all_secs = plays_by_date(span, "duration")
+
+    # Daily series: whole days only (today is still in progress).
+    plays = plays_by_date(PUBLISH_DAYS + 1, "plays")
+    secs = plays_by_date(PUBLISH_DAYS + 1, "duration")
+    daily = [
+        {"date": dd, "plays": v["total"], "watched_s": secs.get(dd, {}).get("total", 0),
+         **{k: v.get(k, 0) for k in ("movies", "tv", "music")}}
+        for dd, v in sorted(plays.items()) if dd < today.isoformat()
+    ][-PUBLISH_DAYS:]
+
+    st = tautulli("get_plays_by_stream_type", time_range=30) or {}
+    streams = {v: 0 for v in STREAM_KINDS.values()}
+    for series in st.get("series") or []:
+        if series.get("name") in STREAM_KINDS:
+            streams[STREAM_KINDS[series["name"]]] += sum(int(x or 0) for x in series.get("data") or [])
+
+    top = tautulli("get_home_stats", stat_id="top_users", time_range=30, stats_count=1000) or {}
+
+    return {
+        "library": lib,
+        "all_time": {
+            "since": since.date().isoformat() if since else None,
+            "plays": sum(v["total"] for v in all_plays.values()),
+            "watched_s": sum(v["total"] for v in all_secs.values()),
+        },
+        "last30": {
+            "plays": sum(v["plays"] for v in daily),
+            "watched_s": sum(v["watched_s"] for v in daily),
+            "viewers": len(top.get("rows") or []),
+            "streams": streams,
+        },
+        "daily": daily,
+    }
+
+
 # ---------------------------------------------------------------- publish
 
 def wan_section(state: dict) -> dict:
     today = now().date().isoformat()
     days = [(d, v) for d, v in sorted((state.get("wan_daily") or {}).items()) if d < today]
     return {"daily": [{"date": d, "rx": int(v["rx"]), "tx": int(v["tx"])} for d, v in days][-PUBLISH_DAYS:]}
+
+
+def minutes(ts: str | None) -> str | None:
+    return dt.datetime.fromisoformat(ts).astimezone(TZ).isoformat(timespec="minutes") if ts else None
+
+
+def router_section(state: dict) -> dict | None:
+    r = state.get("router")
+    return {"uptime_s": int(r["uptime_s"])} if r else None
+
+
+def services_section(state: dict) -> dict | None:
+    last = state.get("kuma_last")
+    if not last:
+        return None
+    days = last_days(state.get("kuma_daily") or {}, before=now().date().isoformat())
+    checks = sum(v["checks"] for _, v in days)
+    up = sum(v["up"] for _, v in days)
+    return {
+        "monitors": int(last["monitors"]),
+        "up": int(last["up"]),
+        "availability_30d": round(100 * up / checks, 2) if checks else None,
+        "daily": [{"date": d, "availability": round(100 * v["up"] / v["checks"], 2)}
+                  for d, v in days if v["checks"]],
+    }
+
+
+def speed_section(state: dict) -> dict | None:
+    last = state.get("speed_last")
+    if not last:
+        return None
+    return {
+        "latest": {k: last[k] for k in ("down_mbps", "up_mbps", "ping_ms")},
+        "daily": [{"date": d, **v} for d, v in last_days(state.get("speed_daily") or {})],
+    }
 
 
 def wan_as_of(state: dict) -> str | None:
@@ -388,14 +652,24 @@ def build_public(state: dict) -> dict:
         sections[name] = {"as_of": as_of or t, **value}
 
     try:
-        storage, drives, backups = collect_truenas(state)
+        storage, drives, backups, nas = collect_truenas(state)
         put("storage", storage)
         drives["replaced"] = int(env("DRIVES_REPLACED", "0") or 0)
         put("drives", drives)
         put("backups", backups)
+        if nas:
+            put("nas", nas)
+        else:
+            errors.append("nas")
     except Exception as e:
         errors.append("truenas")
         log(f"truenas failed: {e}\n{traceback.format_exc()}")
+    if env("TAUTULLI_URL"):
+        try:
+            put("plex", collect_plex())
+        except Exception as e:
+            errors.append("plex")
+            log(f"tautulli failed: {e}\n{traceback.format_exc()}")
     try:
         put("smart", collect_scrutiny())
     except Exception as e:
@@ -407,6 +681,14 @@ def build_public(state: dict) -> dict:
         errors.append("dns")
         log(f"pihole failed: {e}")
     put("wan", wan_section(state), wan_as_of(state))
+    # Sections built from what the hourly/daily jobs stored: as_of is when they last ran.
+    for name, value, ts in (
+        ("router", router_section(state), (state.get("router") or {}).get("ts")),
+        ("services", services_section(state), (state.get("kuma_last") or {}).get("ts")),
+        ("speed", speed_section(state), (state.get("speed_last") or {}).get("ts")),
+    ):
+        if value:
+            put(name, value, minutes(ts))
 
     pub = {"schema": SCHEMA, "generated": t, "sections": sections}
     state["last_public"] = pub
@@ -443,21 +725,26 @@ def push(pub: dict) -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["sample", "publish"])
+    ap.add_argument("cmd", choices=["sample", "speedtest", "publish"])
     ap.add_argument("--dry-run", action="store_true", help="publish: print JSON, don't push or save state")
     a = ap.parse_args()
 
-    state = load_state()
-    if a.cmd == "sample":
-        cmd_sample(state)
-        save_state(state)
-        return 0
+    with state_lock():
+        state = load_state()
+        if a.cmd == "sample":
+            ok = cmd_sample(state)
+            save_state(state)
+            return 0 if ok else 1
+        if a.cmd == "speedtest":
+            cmd_speedtest(state)
+            save_state(state)
+            return 0
 
-    pub = build_public(state)
-    if a.dry_run:
-        print(json.dumps(pub, indent=1, sort_keys=True))
-        return 0
-    save_state(state)
+        pub = build_public(state)
+        if a.dry_run:
+            print(json.dumps(pub, indent=1, sort_keys=True))
+            return 0
+        save_state(state)
     push(pub)
     return 0
 

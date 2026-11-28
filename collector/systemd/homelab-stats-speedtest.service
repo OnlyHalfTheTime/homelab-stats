@@ -1,0 +1,17 @@
+[Unit]
+Description=Homelab stats: daily speed test
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=stats
+Group=stats
+EnvironmentFile=/etc/homelab-stats/env
+StateDirectory=homelab-stats
+StateDirectoryMode=0700
+ExecStart=/usr/bin/python3 /opt/homelab-stats/homelab_stats.py speedtest
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes

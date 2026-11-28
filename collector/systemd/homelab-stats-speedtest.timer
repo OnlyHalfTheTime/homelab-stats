@@ -1,0 +1,11 @@
+[Unit]
+Description=Homelab stats: daily speed test
+
+[Timer]
+# Overnight, when it won't compete with streams. One run uses roughly 1 GB.
+OnCalendar=*-*-* 03:20:00
+RandomizedDelaySec=30min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

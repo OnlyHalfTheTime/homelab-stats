@@ -12,9 +12,11 @@ A public stats page for Daniel's homelab at https://dansagner.com/stats/, for hi
 ## Status (2026-11-27)
 - [x] Collector written and tested against fake API responses only (never run against the real APIs).
 - [x] Pushed here.
-- [ ] **Site files written to `~/hugo/dansagner-claude` but NOT committed.** Files: `content/stats/`, `layouts/_shortcodes/homelab-stats.html`, `static/js/stats.js`, `static/js/d3.stats.min.js`, `static/js/LICENSE-d3.txt`, `assets/css/stats.css`. That repo also has unrelated uncommitted work in `content/projects/`. Commit only what's asked.
-- [ ] Install on claudesrv (README steps 1–7). First real run untested.
-- [ ] Site: point `stats.js`'s default JSON URL at the `data` branch URL above (it was written for `main`'s `data/public.json`). Laptop-side change.
+- [x] **Site files committed and pushed 2026-11-28** (previously uncommitted in `~/hugo/dansagner-claude`). Files: `content/stats/`, `layouts/_shortcodes/homelab-stats.html`, `static/js/stats.js`, `static/js/d3.stats.min.js`, `static/js/LICENSE-d3.txt`, `assets/css/stats.css`. That repo also has unrelated uncommitted work in `content/projects/`. Commit only what's asked.
+- [x] Installed on claudesrv 2026-11-28; first real publish OK. Daniel has no sudo on claudesrv: he runs root steps via `su -`.
+- [x] Page live at /stats/ (site commit pushed 2026-11-28).
+- [ ] Extra sources (router uptime, TrueNAS extras, Kuma, speed test, Tautulli) written and tested live read-only from the agent; Kuma and speed test only against fakes. Install per README "Extra sources". Page tiles/charts for them: laptop session, spec in `docs/public-json.md`.
+- [x] Site: JSON URL (in the shortcode's default) points at the `data` branch.
 - [ ] Nav link to /stats/ (one `[[menus.main]]` entry in `hugo.toml`). Daniel hasn't decided.
 
 ## Architecture (decided, don't change without asking)
@@ -26,7 +28,8 @@ A public stats page for Daniel's homelab at https://dansagner.com/stats/, for hi
   - state and data checkout: `/var/lib/homelab-stats/`
   - keys: `/home/stats/.ssh/`
 - Timers:
-  - `homelab-stats-sample`: hourly, reads MikroTik WAN counters.
+  - `homelab-stats-sample`: hourly, reads MikroTik WAN counters + uptime and Uptime Kuma monitor states.
+  - `homelab-stats-speedtest`: nightly ~03:20-03:50.
   - `homelab-stats-publish`: 00/04/08/12/16/20 at :05, collects everything and pushes. The 00:05 run also records yesterday's DNS totals.
 - Deps: stdlib + `python3-websocket`.
 
@@ -40,9 +43,12 @@ Aggregate numbers only. Never publish hostnames, IPs, pool or dataset names, ser
 | TrueNAS SCALE 25.10.6 (Nastalgia) 192.168.73.98 | API key, user `audit`, read-only admin | pools (size/allocated/healthy), disks, replication + rsync task state |
 | Scrutiny 192.168.73.98:31054 | none | drives passing SMART, total power-on hours |
 | Pi-hole v6 ×2 (.200 Docker, .2 Pi) | app passwords (full admin; v6 has no read-only role) | 24h total/blocked, blocklist size |
-| Plex .203 | no token | not used (no movie/show counts) |
+| Plex .203 | no token | not used directly; Tautulli instead |
+| Tautulli 192.168.73.200:8181 | API key (full Tautulli admin) | library counts, all-time/30-day plays + hours, daily plays, stream types, distinct viewers |
+| Uptime Kuma 192.168.73.200:3001 | API key (only grants `/metrics`) | monitors up, hourly-sampled availability |
+| Ookla speedtest CLI on claudesrv | none | nightly down/up/ping |
 
-The agent's own creds are in `~claude-agent/.truenas.env`, `~/.pihole.env`, `~/.ssh/mikrotik_audit`. The `stats` user gets copies; env var names in `collector/env.example`.
+The agent's own creds are in `~claude-agent/.truenas.env`, `~/.pihole.env`, `~/.tautulli.env`, `~/.ssh/mikrotik_audit`. No Kuma key for the agent. The `stats` user gets copies; env var names in `collector/env.example`.
 
 ## Gotchas
 - TrueNAS: JSON-RPC over `wss://<host>/api/current` with `auth.login_ex` / `API_KEY_PLAIN`. REST is deprecated and removed in TrueNAS 26. **Never use `ws://`/http: TrueNAS revokes an API key sent over plain HTTP.** Self-signed cert: `TRUENAS_VERIFY_TLS=0`.
@@ -57,6 +63,7 @@ The agent's own creds are in `~claude-agent/.truenas.env`, `~/.pihole.env`, `~/.
 - `stats.js` writes data with `textContent` / d3 `.text()` only (the JSON is untrusted input).
 - Series colors: blue `#338ced`, orange `#e76624`, validated for colorblind safety on the site's dark surface.
 - The d3 bundle is a custom ~80 KB esbuild subset (selection, scale, axis, shape, array, format, time, time-format). Rebuild if a chart needs another module.
+- `public.json` field reference: `docs/public-json.md`.
 - Stale banner after 12h. Charts hide until there's enough data: WAN/DNS ≥2 days, storage growth ≥7 days.
 
 ## Daniel's preferences
