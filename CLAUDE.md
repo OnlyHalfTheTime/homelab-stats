@@ -1,0 +1,61 @@
+# CLAUDE.md: homelab-stats
+
+Context for Claude Code sessions working on this repo. Ported from a claude.ai chat on 2026-11-27.
+
+## What this is
+A public stats page for Daniel's homelab at https://dansagner.com/stats/, for his Plex buddies. Just for fun: data changes slowly, so freshness every 4h is plenty.
+
+- **This repo** (public): `collector/` (the script + systemd units) and `data/public.json`, which the collector pushes.
+- **Site repo**: `OnlyHalfTheTime/dansagner`, local checkout `~/hugo/dansagner-claude` on the laptop (tufmachine). Hugo, custom layouts, no theme. GitHub Actions deploys to Pages on every push to `main`. The page fetches `data/public.json` from raw.githubusercontent.com in the browser, so the site never rebuilds for stats.
+- No live Claude dashboard (decided against: not worth it).
+
+## Status (2026-11-27)
+- [x] Collector written and tested against fake API responses only (never run against the real APIs).
+- [x] Pushed here.
+- [ ] **Site files written to `~/hugo/dansagner-claude` but NOT committed.** Files: `content/stats/`, `layouts/_shortcodes/homelab-stats.html`, `static/js/stats.js`, `static/js/d3.stats.min.js`, `static/js/LICENSE-d3.txt`, `assets/css/stats.css`. That repo also has unrelated uncommitted work in `content/projects/`. Commit only what's asked.
+- [ ] Install on claudesrv (README steps 1–7). First real run untested.
+- [ ] Nav link to /stats/ (one `[[menus.main]]` entry in `hugo.toml`). Daniel hasn't decided.
+
+## Architecture (decided, don't change without asking)
+- The collector runs on **claudesrv** (Debian 13 VM, 192.168.73.121) as a dedicated **`stats` system user**, NOT as `claude-agent`. That way the Claude agent never holds this repo's deploy key.
+  - **Sudo steps are Daniel's to run.** If `claude-agent` has sudo, reading the key would defeat the separation. The agent can help with everything that doesn't need root or the `stats` user's files.
+- Paths:
+  - code: `/opt/homelab-stats/homelab_stats.py` (installed copy; a push here never runs new code on claudesrv by itself)
+  - config: `/etc/homelab-stats/env` (root 0600, loaded by systemd)
+  - state and data checkout: `/var/lib/homelab-stats/`
+  - keys: `/home/stats/.ssh/`
+- Timers:
+  - `homelab-stats-sample`: hourly, reads MikroTik WAN counters.
+  - `homelab-stats-publish`: 00/04/08/12/16/20 at :05, collects everything and pushes. The 00:05 run also records yesterday's DNS totals.
+- Deps: stdlib + `python3-websocket`.
+
+## Public data rule
+Aggregate numbers only. Never publish hostnames, IPs, pool or dataset names, serials, versions, usernames, per-service or per-client detail, or hourly traffic (it would show when the house is empty). The collector builds every output field from numbers it computed; no string from an API is copied through. Keep it that way.
+
+## Sources (all on the LAN, read-only creds the audit already uses)
+| Source | Access | Used for |
+|---|---|---|
+| MikroTik hEX S 192.168.73.1 | SSH as `collector` (read+ssh, pinned to .121). WAN iface `EtherWAN1` | daily rx/tx totals |
+| TrueNAS SCALE 25.10.6 (Nastalgia) 192.168.73.98 | API key, user `audit`, read-only admin | pools (size/allocated/healthy), disks, replication + rsync task state |
+| Scrutiny 192.168.73.98:31054 | none | drives passing SMART, total power-on hours |
+| Pi-hole v6 ×2 (.200 Docker, .2 Pi) | app passwords (full admin; v6 has no read-only role) | 24h total/blocked, blocklist size |
+| Plex .203 | no token | not used (no movie/show counts) |
+
+The agent's own creds are in `~claude-agent/.truenas.env`, `~/.pihole.env`, `~/.ssh/mikrotik_audit`. The `stats` user gets copies; env var names in `collector/env.example`.
+
+## Gotchas
+- TrueNAS: JSON-RPC over `wss://<host>/api/current` with `auth.login_ex` / `API_KEY_PLAIN`. REST is deprecated and removed in TrueNAS 26. **Never use `ws://`/http: TrueNAS revokes an API key sent over plain HTTP.** Self-signed cert: `TRUENAS_VERIFY_TLS=0`.
+- Pi-hole v6 has a small session pool; the collector logs out (`DELETE /api/auth`) after every read.
+- Router counters reset on reboot; that hour counts bytes since boot.
+- The `pool.query` fields (`size`, `allocated`) and the `rsynctask.query` job fields are written from docs and memory, not checked against the live system. Verify with the step 6 dry run.
+- Daniel's `~/audit` on claudesrv is maintained by the agent itself. Don't edit it from here, and keep this collector separate from it.
+
+## Site page notes
+- Shortcode `{{< homelab-stats >}}`; JSON URL override via `src=` or `params.homelabStatsJSON`.
+- `stats.js` writes data with `textContent` / d3 `.text()` only (the JSON is untrusted input).
+- Series colors: blue `#338ced`, orange `#e76624`, validated for colorblind safety on the site's dark surface.
+- The d3 bundle is a custom ~80 KB esbuild subset (selection, scale, axis, shape, array, format, time, time-format). Rebuild if a chart needs another module.
+- Stale banner after 12h. Charts hide until there's enough data: WAN/DNS ≥2 days, storage growth ≥7 days.
+
+## Daniel's preferences
+Direct and brief, no flattery, push back when he's wrong. Systems admin, comfortable with depth. Shorthand: GA = go ahead, s10y = successfully, tmr = tomorrow. Site prose in his voice, no profanity.
