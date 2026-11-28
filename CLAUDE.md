@@ -5,8 +5,8 @@ Context for Claude Code sessions working on this repo. Ported from a claude.ai c
 ## What this is
 A public stats page for Daniel's homelab at https://dansagner.com/stats/, for his Plex buddies. Just for fun: data changes slowly, so freshness every 4h is plenty.
 
-- **This repo** (public): `collector/` (the script + systemd units) and `data/public.json`, which the collector pushes.
-- **Site repo**: `OnlyHalfTheTime/dansagner`, local checkout `~/hugo/dansagner-claude` on the laptop (tufmachine). Hugo, custom layouts, no theme. GitHub Actions deploys to Pages on every push to `main`. The page fetches `data/public.json` from raw.githubusercontent.com in the browser, so the site never rebuilds for stats.
+- **This repo** (public): `collector/` (the script + systemd units) on `main`. The collector pushes `public.json` to the root of the orphan **`data` branch** so its ~6 commits/day stay out of `main`.
+- **Site repo**: `OnlyHalfTheTime/dansagner`, local checkout `~/hugo/dansagner-claude` on the laptop (tufmachine). Hugo, custom layouts, no theme. GitHub Actions deploys to Pages on every push to `main`. The page fetches `https://raw.githubusercontent.com/OnlyHalfTheTime/homelab-stats/data/public.json` in the browser, so the site never rebuilds for stats.
 - No live Claude dashboard (decided against: not worth it).
 
 ## Status (2026-11-27)
@@ -14,6 +14,7 @@ A public stats page for Daniel's homelab at https://dansagner.com/stats/, for hi
 - [x] Pushed here.
 - [ ] **Site files written to `~/hugo/dansagner-claude` but NOT committed.** Files: `content/stats/`, `layouts/_shortcodes/homelab-stats.html`, `static/js/stats.js`, `static/js/d3.stats.min.js`, `static/js/LICENSE-d3.txt`, `assets/css/stats.css`. That repo also has unrelated uncommitted work in `content/projects/`. Commit only what's asked.
 - [ ] Install on claudesrv (README steps 1–7). First real run untested.
+- [ ] Site: point `stats.js`'s default JSON URL at the `data` branch URL above (it was written for `main`'s `data/public.json`). Laptop-side change.
 - [ ] Nav link to /stats/ (one `[[menus.main]]` entry in `hugo.toml`). Daniel hasn't decided.
 
 ## Architecture (decided, don't change without asking)
@@ -47,6 +48,7 @@ The agent's own creds are in `~claude-agent/.truenas.env`, `~/.pihole.env`, `~/.
 - TrueNAS: JSON-RPC over `wss://<host>/api/current` with `auth.login_ex` / `API_KEY_PLAIN`. REST is deprecated and removed in TrueNAS 26. **Never use `ws://`/http: TrueNAS revokes an API key sent over plain HTTP.** Self-signed cert: `TRUENAS_VERIFY_TLS=0`.
 - Pi-hole v6 has a small session pool; the collector logs out (`DELETE /api/auth`) after every read.
 - Router counters reset on reboot; that hour counts bytes since boot.
+- Each WAN interval counts toward the date of the sample that *started* it (00:00 sample -> yesterday). WAN `as_of` = last sample time, not publish time.
 - The `pool.query` fields (`size`, `allocated`) and the `rsynctask.query` job fields are written from docs and memory, not checked against the live system. Verify with the step 6 dry run.
 - Daniel's `~/audit` on claudesrv is maintained by the agent itself. Don't edit it from here, and keep this collector separate from it.
 

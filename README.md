@@ -2,15 +2,15 @@
 
 Public, aggregate-only numbers from Daniel's homelab, drawn at <https://dansagner.com/stats/>.
 
-- `data/public.json`: written by the collector every 4 hours. Totals only: no hostnames, IPs, pool or dataset names, serials, versions or per-service detail.
+- `public.json` on the **`data` branch** (not `main`): written by the collector every 4 hours, so its commits stay out of `main`'s history. Page URL: <https://raw.githubusercontent.com/OnlyHalfTheTime/homelab-stats/data/public.json>. Totals only: no hostnames, IPs, pool or dataset names, serials, versions or per-service detail.
 - `collector/`: the script that writes it. Runs on claudesrv as the `stats` user.
 
 | Timer | When | Does |
 |---|---|---|
-| `homelab-stats-sample` | hourly | Reads the MikroTik WAN byte counters into local state (`/var/lib/homelab-stats/state.json`) |
+| `homelab-stats-sample` | hourly | Reads the MikroTik WAN byte counters into local state (`/var/lib/homelab-stats/state.json`). Each hour counts toward the day it started on. |
 | `homelab-stats-publish` | 00:05, 04:05, … 20:05 | Collects TrueNAS, Scrutiny and Pi-hole numbers, builds `public.json`, commits, pushes |
 
-If a source fails, its section is carried forward from the last run and keeps its old `as_of`. The page flags data older than 12 hours as stale.
+If a source fails, its section is carried forward from the last run and keeps its old `as_of`. WAN's `as_of` is the last hourly sample, so a dead sampler shows as stale too. The page flags data older than 12 hours as stale.
 
 Daily WAN totals start after the first full day of hourly samples; the daily DNS series fills one day at a time from the 00:05 run.
 
@@ -54,10 +54,10 @@ sudo install -d -m 700 /etc/homelab-stats
 sudo install -m 600 collector/env.example /etc/homelab-stats/env
 sudoedit /etc/homelab-stats/env
 
-# 5. data checkout the publisher pushes from (needs the step 3 deploy key added on GitHub first)
+# 5. data-branch checkout the publisher pushes from (needs the step 3 deploy key added on GitHub first)
 sudo install -d -o stats -g stats -m 700 /var/lib/homelab-stats
 sudo -u stats env GIT_SSH_COMMAND="ssh -i /home/stats/.ssh/homelab-stats-deploy -o IdentitiesOnly=yes" \
-  git clone git@github.com:OnlyHalfTheTime/homelab-stats.git /var/lib/homelab-stats/repo
+  git clone --branch data --single-branch git@github.com:OnlyHalfTheTime/homelab-stats.git /var/lib/homelab-stats/repo
 
 # 6. dry run: prints the JSON, pushes nothing
 sudo systemd-run --pty --wait --collect --uid=stats --gid=stats \

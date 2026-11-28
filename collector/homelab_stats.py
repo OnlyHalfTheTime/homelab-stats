@@ -117,9 +117,10 @@ def cmd_sample(state: dict) -> None:
         # everything since the reset, which is the best we can do.
         drx = rx - last["rx"] if rx >= last["rx"] else rx
         dtx = tx - last["tx"] if tx >= last["tx"] else tx
-        # A gap of more than a day (claudesrv down) still lands on today: the total
-        # is right, the per-day split isn't. Rare enough to accept.
-        day = t.date().isoformat()
+        # The interval counts toward the day it started on, so the 00:00 sample's
+        # bytes (23:00-24:00) land on yesterday. A gap of more than a day (claudesrv
+        # down) all lands on its first day: the total is right, the split isn't.
+        day = dt.datetime.fromisoformat(last["ts"]).astimezone(TZ).date().isoformat()
         d = daily.setdefault(day, {"rx": 0, "tx": 0})
         d["rx"] += drx
         d["tx"] += dtx
@@ -369,14 +370,22 @@ def wan_section(state: dict) -> dict:
     return {"daily": [{"date": d, "rx": int(v["rx"]), "tx": int(v["tx"])} for d, v in days][-PUBLISH_DAYS:]}
 
 
+def wan_as_of(state: dict) -> str | None:
+    """Time of the last hourly sample, so a dead sampler shows as stale on the page."""
+    ts = (state.get("wan_last") or {}).get("ts")
+    if not ts:
+        return None
+    return dt.datetime.fromisoformat(ts).astimezone(TZ).isoformat(timespec="minutes")
+
+
 def build_public(state: dict) -> dict:
     prev = state.get("last_public") or {}
     sections = dict(prev.get("sections") or {})
     errors = []
     t = now().isoformat(timespec="minutes")
 
-    def put(name: str, value: dict) -> None:
-        sections[name] = {"as_of": t, **value}
+    def put(name: str, value: dict, as_of: str | None = None) -> None:
+        sections[name] = {"as_of": as_of or t, **value}
 
     try:
         storage, drives, backups = collect_truenas(state)
@@ -397,7 +406,7 @@ def build_public(state: dict) -> dict:
     except Exception as e:
         errors.append("dns")
         log(f"pihole failed: {e}")
-    put("wan", wan_section(state))
+    put("wan", wan_section(state), wan_as_of(state))
 
     pub = {"schema": SCHEMA, "generated": t, "sections": sections}
     state["last_public"] = pub
@@ -414,16 +423,21 @@ def git(repo: Path, *args: str) -> str:
 
 
 def push(pub: dict) -> None:
+    # public.json lives at the root of its own orphan branch, so the 6 commits a
+    # day stay out of main's history. Page URL:
+    #   https://raw.githubusercontent.com/OnlyHalfTheTime/homelab-stats/data/public.json
     repo = Path(env("REPO_DIR", str(STATE_DIR / "repo")))
-    git(repo, "pull", "--rebase", "--quiet")
-    atomic_write(repo / "data" / "public.json", json.dumps(pub, indent=1, sort_keys=True))
-    git(repo, "add", "data/public.json")
-    if not git(repo, "status", "--porcelain", "data/public.json").strip():
+    branch = env("DATA_BRANCH", "data")
+    git(repo, "checkout", "--quiet", branch)
+    git(repo, "pull", "--rebase", "--quiet", "origin", branch)
+    atomic_write(repo / "public.json", json.dumps(pub, indent=1, sort_keys=True))
+    git(repo, "add", "public.json")
+    if not git(repo, "status", "--porcelain", "public.json").strip():
         log("no change")
         return
     git(repo, "-c", "user.name=homelab-stats", "-c", "user.email=homelab-stats@users.noreply.github.com",
         "commit", "--quiet", "-m", f"stats {pub['generated']}")
-    git(repo, "push", "--quiet")
+    git(repo, "push", "--quiet", "origin", f"HEAD:{branch}")
     log("pushed")
 
 
