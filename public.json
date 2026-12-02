@@ -1,15 +1,15 @@
 {
- "generated": "2026-12-01T20:05-05:00",
+ "generated": "2026-12-02T00:05-05:00",
  "schema": 1,
  "sections": {
   "backups": {
-   "as_of": "2026-12-01T20:05-05:00",
+   "as_of": "2026-12-02T00:05-05:00",
    "jobs": 2,
-   "last_success": "2026-12-01T00:05-05:00",
+   "last_success": "2026-12-02T00:02-05:00",
    "ok": true
   },
   "dns": {
-   "as_of": "2026-12-01T20:05-05:00",
+   "as_of": "2026-12-02T00:05-05:00",
    "blocklist_domains": 332939,
    "daily": [
     {
@@ -26,16 +26,21 @@
      "blocked": 21501,
      "date": "2026-11-30",
      "total": 91721
+    },
+    {
+     "blocked": 22480,
+     "date": "2026-12-01",
+     "total": 104056
     }
    ],
    "last24h": {
-    "blocked": 20802,
-    "total": 91703
+    "blocked": 22480,
+    "total": 104056
    },
    "resolvers": 2
   },
   "drives": {
-   "as_of": "2026-12-01T20:05-05:00",
+   "as_of": "2026-12-02T00:05-05:00",
    "count": 29,
    "hdd": 24,
    "raw_bytes": 100787868131328,
@@ -45,30 +50,22 @@
   "nas": {
    "apps": 2,
    "apps_running": 2,
-   "as_of": "2026-12-01T20:05-05:00",
+   "as_of": "2026-12-02T00:05-05:00",
    "last_scrub": "2026-11-17T00:23-05:00",
    "scrub_errors": 0,
-   "snapshots": 97,
-   "uptime_s": 1322838,
+   "snapshots": 102,
+   "uptime_s": 1337245,
    "vms": 6,
    "vms_running": 4
   },
   "plex": {
    "all_time": {
-    "plays": 34490,
+    "plays": 34494,
     "since": "2019-01-02",
-    "watched_s": 68047577
+    "watched_s": 68050852
    },
-   "as_of": "2026-12-01T20:05-05:00",
+   "as_of": "2026-12-02T00:05-05:00",
    "daily": [
-    {
-     "date": "2026-11-01",
-     "movies": 4,
-     "music": 0,
-     "plays": 14,
-     "tv": 10,
-     "watched_s": 49357
-    },
     {
      "date": "2026-11-02",
      "movies": 1,
@@ -300,34 +297,42 @@
      "plays": 18,
      "tv": 12,
      "watched_s": 20853
+    },
+    {
+     "date": "2026-12-01",
+     "movies": 4,
+     "music": 0,
+     "plays": 16,
+     "tv": 12,
+     "watched_s": 20780
     }
    ],
    "last30": {
-    "plays": 488,
+    "plays": 490,
     "streams": {
-     "direct_play": 302,
+     "direct_play": 298,
      "direct_stream": 2,
-     "transcode": 182
+     "transcode": 179
     },
     "viewers": 20,
-    "watched_s": 885014
+    "watched_s": 856437
    },
    "library": {
     "albums": 222,
     "artists": 66,
-    "episodes": 13033,
+    "episodes": 13034,
     "movies": 703,
     "shows": 256,
     "tracks": 2852
    }
   },
   "router": {
-   "as_of": "2026-12-01T20:01-05:00",
-   "uptime_s": 1588780
+   "as_of": "2026-12-02T00:01-05:00",
+   "uptime_s": 1603181
   },
   "services": {
-   "as_of": "2026-12-01T20:01-05:00",
-   "availability_30d": 99.89,
+   "as_of": "2026-12-02T00:01-05:00",
+   "availability_30d": 99.92,
    "daily": [
     {
      "availability": 99.32,
@@ -340,13 +345,17 @@
     {
      "availability": 100.0,
      "date": "2026-11-30"
+    },
+    {
+     "availability": 100.0,
+     "date": "2026-12-01"
     }
    ],
    "monitors": 33,
    "up": 33
   },
   "smart": {
-   "as_of": "2026-12-01T20:05-05:00",
+   "as_of": "2026-12-02T00:05-05:00",
    "failing": 1,
    "passing": 29,
    "power_on_hours": 1904284,
@@ -388,10 +397,10 @@
   },
   "storage": {
    "all_healthy": false,
-   "as_of": "2026-12-01T20:05-05:00",
+   "as_of": "2026-12-02T00:05-05:00",
    "media": {
     "size": 95932389523456,
-    "used": 39757172834304
+    "used": 39757960396800
    },
    "media_used_daily": [
     {
@@ -409,16 +418,20 @@
     {
      "date": "2026-12-01",
      "used": 39757172834304
+    },
+    {
+     "date": "2026-12-02",
+     "used": 39757960396800
     }
    ],
    "pools": 3,
    "total": {
     "size": 98178657419264,
-    "used": 40291805417472
+    "used": 40292974956544
    }
   },
   "wan": {
-   "as_of": "2026-12-01T20:01-05:00",
+   "as_of": "2026-12-02T00:01-05:00",
    "daily": [
     {
      "date": "2026-11-28",
@@ -434,6 +447,11 @@
      "date": "2026-11-30",
      "rx": 40753925331,
      "tx": 38870434296
+    },
+    {
+     "date": "2026-12-01",
+     "rx": 33879162511,
+     "tx": 37453841622
     }
    ]
   }
