@@ -1,15 +1,15 @@
 {
- "generated": "2026-12-13T20:05-05:00",
+ "generated": "2026-12-14T00:05-05:00",
  "schema": 1,
  "sections": {
   "backups": {
-   "as_of": "2026-12-13T20:05-05:00",
+   "as_of": "2026-12-14T00:05-05:00",
    "jobs": 2,
-   "last_success": "2026-12-13T00:04-05:00",
+   "last_success": "2026-12-14T00:01-05:00",
    "ok": true
   },
   "dns": {
-   "as_of": "2026-12-13T20:05-05:00",
+   "as_of": "2026-12-14T00:05-05:00",
    "blocklist_domains": 342841,
    "daily": [
     {
@@ -86,16 +86,21 @@
      "blocked": 23057,
      "date": "2026-12-12",
      "total": 98715
+    },
+    {
+     "blocked": 23818,
+     "date": "2026-12-13",
+     "total": 108017
     }
    ],
    "last24h": {
-    "blocked": 24323,
-    "total": 104938
+    "blocked": 23818,
+    "total": 108017
    },
    "resolvers": 2
   },
   "drives": {
-   "as_of": "2026-12-13T20:05-05:00",
+   "as_of": "2026-12-14T00:05-05:00",
    "count": 30,
    "hdd": 24,
    "raw_bytes": 101043928645632,
@@ -105,30 +110,22 @@
   "nas": {
    "apps": 2,
    "apps_running": 2,
-   "as_of": "2026-12-13T20:05-05:00",
+   "as_of": "2026-12-14T00:05-05:00",
    "last_scrub": "2026-11-17T00:23-05:00",
    "scrub_errors": 0,
-   "snapshots": 157,
-   "uptime_s": 900733,
+   "snapshots": 162,
+   "uptime_s": 915133,
    "vms": 6,
    "vms_running": 4
   },
   "plex": {
    "all_time": {
-    "plays": 34645,
+    "plays": 34647,
     "since": "2019-01-02",
-    "watched_s": 68427710
+    "watched_s": 68433668
    },
-   "as_of": "2026-12-13T20:05-05:00",
+   "as_of": "2026-12-14T00:05-05:00",
    "daily": [
-    {
-     "date": "2026-11-13",
-     "movies": 0,
-     "music": 0,
-     "plays": 25,
-     "tv": 25,
-     "watched_s": 24283
-    },
     {
      "date": "2026-11-14",
      "movies": 2,
@@ -360,34 +357,42 @@
      "plays": 4,
      "tv": 1,
      "watched_s": 12562
+    },
+    {
+     "date": "2026-12-13",
+     "movies": 1,
+     "music": 0,
+     "plays": 5,
+     "tv": 4,
+     "watched_s": 13857
     }
    ],
    "last30": {
-    "plays": 392,
+    "plays": 372,
     "streams": {
-     "direct_play": 301,
+     "direct_play": 295,
      "direct_stream": 1,
-     "transcode": 68
+     "transcode": 64
     },
     "viewers": 20,
-    "watched_s": 877544
+    "watched_s": 867118
    },
    "library": {
     "albums": 222,
     "artists": 66,
-    "episodes": 13090,
+    "episodes": 13091,
     "movies": 704,
     "shows": 258,
     "tracks": 2852
    }
   },
   "router": {
-   "as_of": "2026-12-13T20:01-05:00",
-   "uptime_s": 2625578
+   "as_of": "2026-12-14T00:00-05:00",
+   "uptime_s": 2639959
   },
   "services": {
-   "as_of": "2026-12-13T20:01-05:00",
-   "availability_30d": 99.76,
+   "as_of": "2026-12-14T00:00-05:00",
+   "availability_30d": 99.78,
    "daily": [
     {
      "availability": 99.32,
@@ -448,13 +453,17 @@
     {
      "availability": 100.0,
      "date": "2026-12-12"
+    },
+    {
+     "availability": 100.0,
+     "date": "2026-12-13"
     }
    ],
    "monitors": 33,
    "up": 33
   },
   "smart": {
-   "as_of": "2026-12-13T20:05-05:00",
+   "as_of": "2026-12-14T00:05-05:00",
    "failing": 1,
    "passing": 30,
    "power_on_hours": 1916987,
@@ -568,10 +577,10 @@
   },
   "storage": {
    "all_healthy": true,
-   "as_of": "2026-12-13T20:05-05:00",
+   "as_of": "2026-12-14T00:05-05:00",
    "media": {
     "size": 95932389523456,
-    "used": 39933714886656
+    "used": 39934534508544
    },
    "media_used_daily": [
     {
@@ -637,16 +646,20 @@
     {
      "date": "2026-12-13",
      "used": 39933714886656
+    },
+    {
+     "date": "2026-12-14",
+     "used": 39934534508544
     }
    ],
    "pools": 3,
    "total": {
     "size": 98178657419264,
-    "used": 40624342609920
+    "used": 40625714819072
    }
   },
   "wan": {
-   "as_of": "2026-12-13T20:01-05:00",
+   "as_of": "2026-12-14T00:00-05:00",
    "daily": [
     {
      "date": "2026-11-28",
@@ -722,6 +735,11 @@
      "date": "2026-12-12",
      "rx": 45308171493,
      "tx": 25925141045
+    },
+    {
+     "date": "2026-12-13",
+     "rx": 57251941878,
+     "tx": 15890808358
     }
    ]
   }
