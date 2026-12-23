@@ -1,15 +1,15 @@
 {
- "generated": "2026-12-22T20:05-05:00",
+ "generated": "2026-12-23T00:05-05:00",
  "schema": 1,
  "sections": {
   "backups": {
-   "as_of": "2026-12-22T20:05-05:00",
+   "as_of": "2026-12-23T00:05-05:00",
    "jobs": 2,
-   "last_success": "2026-12-21T23:58-05:00",
+   "last_success": null,
    "ok": true
   },
   "dns": {
-   "as_of": "2026-12-22T20:05-05:00",
+   "as_of": "2026-12-23T00:05-05:00",
    "blocklist_domains": 557460,
    "daily": [
     {
@@ -131,16 +131,21 @@
      "blocked": 25708,
      "date": "2026-12-21",
      "total": 104961
+    },
+    {
+     "blocked": 24341,
+     "date": "2026-12-22",
+     "total": 98092
     }
    ],
    "last24h": {
-    "blocked": 24899,
-    "total": 99938
+    "blocked": 24341,
+    "total": 98092
    },
    "resolvers": 2
   },
   "drives": {
-   "as_of": "2026-12-22T20:05-05:00",
+   "as_of": "2026-12-23T00:05-05:00",
    "count": 30,
    "hdd": 24,
    "raw_bytes": 101043928645632,
@@ -150,30 +155,22 @@
   "nas": {
    "apps": 2,
    "apps_running": 2,
-   "as_of": "2026-12-22T20:05-05:00",
+   "as_of": "2026-12-23T00:05-05:00",
    "last_scrub": "2026-12-03T14:47-05:00",
    "scrub_errors": 0,
-   "snapshots": 202,
-   "uptime_s": 1678334,
+   "snapshots": 207,
+   "uptime_s": 1692735,
    "vms": 6,
    "vms_running": 4
   },
   "plex": {
    "all_time": {
-    "plays": 34756,
+    "plays": 34761,
     "since": "2019-01-02",
-    "watched_s": 68648717
+    "watched_s": 68671653
    },
-   "as_of": "2026-12-22T20:05-05:00",
+   "as_of": "2026-12-23T00:05-05:00",
    "daily": [
-    {
-     "date": "2026-11-22",
-     "movies": 3,
-     "music": 0,
-     "plays": 16,
-     "tv": 13,
-     "watched_s": 23070
-    },
     {
      "date": "2026-11-23",
      "movies": 2,
@@ -405,34 +402,42 @@
      "plays": 11,
      "tv": 11,
      "watched_s": 9551
+    },
+    {
+     "date": "2026-12-22",
+     "movies": 8,
+     "music": 0,
+     "plays": 20,
+     "tv": 12,
+     "watched_s": 58799
     }
    ],
    "last30": {
-    "plays": 362,
+    "plays": 366,
     "streams": {
-     "direct_play": 296,
+     "direct_play": 298,
      "direct_stream": 1,
      "transcode": 64
     },
     "viewers": 19,
-    "watched_s": 815525
+    "watched_s": 851254
    },
    "library": {
     "albums": 222,
     "artists": 66,
-    "episodes": 13278,
-    "movies": 706,
+    "episodes": 13280,
+    "movies": 707,
     "shows": 259,
     "tracks": 2852
    }
   },
   "router": {
-   "as_of": "2026-12-22T20:01-05:00",
-   "uptime_s": 3403198
+   "as_of": "2026-12-23T00:00-05:00",
+   "uptime_s": 3417538
   },
   "services": {
-   "as_of": "2026-12-22T20:01-05:00",
-   "availability_30d": 99.85,
+   "as_of": "2026-12-23T00:00-05:00",
+   "availability_30d": 99.86,
    "daily": [
     {
      "availability": 99.32,
@@ -529,13 +534,17 @@
     {
      "availability": 100.0,
      "date": "2026-12-21"
+    },
+    {
+     "availability": 100.0,
+     "date": "2026-12-22"
     }
    ],
    "monitors": 33,
    "up": 33
   },
   "smart": {
-   "as_of": "2026-12-22T20:05-05:00",
+   "as_of": "2026-12-23T00:05-05:00",
    "failing": 1,
    "passing": 30,
    "power_on_hours": 1922400,
@@ -703,10 +712,10 @@
   },
   "storage": {
    "all_healthy": true,
-   "as_of": "2026-12-22T20:05-05:00",
+   "as_of": "2026-12-23T00:05-05:00",
    "media": {
     "size": 95932389523456,
-    "used": 40193178980352
+    "used": 40203765067776
    },
    "media_used_daily": [
     {
@@ -808,16 +817,20 @@
     {
      "date": "2026-12-22",
      "used": 40193178980352
+    },
+    {
+     "date": "2026-12-23",
+     "used": 40203765067776
     }
    ],
    "pools": 3,
    "total": {
     "size": 98178657419264,
-    "used": 41024190910464
+    "used": 41036373569536
    }
   },
   "wan": {
-   "as_of": "2026-12-22T20:01-05:00",
+   "as_of": "2026-12-23T00:00-05:00",
    "daily": [
     {
      "date": "2026-11-28",
@@ -938,6 +951,11 @@
      "date": "2026-12-21",
      "rx": 142723240307,
      "tx": 15661830237
+    },
+    {
+     "date": "2026-12-22",
+     "rx": 51587536118,
+     "tx": 58201662457
     }
    ]
   }
