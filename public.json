@@ -1,16 +1,16 @@
 {
- "generated": "2026-12-24T00:05-05:00",
+ "generated": "2026-12-24T04:05-05:00",
  "schema": 1,
  "sections": {
   "backups": {
-   "as_of": "2026-12-24T00:05-05:00",
+   "as_of": "2026-12-24T04:05-05:00",
    "jobs": 2,
    "last_success": "2026-12-24T00:03-05:00",
    "ok": true
   },
   "dns": {
-   "as_of": "2026-12-24T00:05-05:00",
-   "blocklist_domains": 557183,
+   "as_of": "2026-12-24T04:05-05:00",
+   "blocklist_domains": 560010,
    "daily": [
     {
      "blocked": 25655,
@@ -144,13 +144,13 @@
     }
    ],
    "last24h": {
-    "blocked": 24585,
-    "total": 102853
+    "blocked": 25036,
+    "total": 103365
    },
    "resolvers": 2
   },
   "drives": {
-   "as_of": "2026-12-24T00:05-05:00",
+   "as_of": "2026-12-24T04:05-05:00",
    "count": 30,
    "hdd": 24,
    "raw_bytes": 101043928645632,
@@ -160,21 +160,21 @@
   "nas": {
    "apps": 2,
    "apps_running": 2,
-   "as_of": "2026-12-24T00:05-05:00",
+   "as_of": "2026-12-24T04:05-05:00",
    "last_scrub": "2026-12-03T14:47-05:00",
    "scrub_errors": 0,
    "snapshots": 212,
-   "uptime_s": 1779135,
+   "uptime_s": 1793535,
    "vms": 6,
    "vms_running": 4
   },
   "plex": {
    "all_time": {
-    "plays": 34778,
+    "plays": 34779,
     "since": "2019-01-02",
-    "watched_s": 68718634
+    "watched_s": 68720178
    },
-   "as_of": "2026-12-24T00:05-05:00",
+   "as_of": "2026-12-24T04:05-05:00",
    "daily": [
     {
      "date": "2026-11-24",
@@ -412,20 +412,20 @@
      "date": "2026-12-23",
      "movies": 4,
      "music": 0,
-     "plays": 16,
-     "tv": 12,
-     "watched_s": 39777
+     "plays": 17,
+     "tv": 13,
+     "watched_s": 41321
     }
    ],
    "last30": {
-    "plays": 380,
+    "plays": 381,
     "streams": {
-     "direct_play": 305,
+     "direct_play": 306,
      "direct_stream": 1,
      "transcode": 63
     },
     "viewers": 20,
-    "watched_s": 889451
+    "watched_s": 890995
    },
    "library": {
     "albums": 222,
@@ -437,11 +437,11 @@
    }
   },
   "router": {
-   "as_of": "2026-12-24T00:00-05:00",
-   "uptime_s": 3503952
+   "as_of": "2026-12-24T04:00-05:00",
+   "uptime_s": 3518352
   },
   "services": {
-   "as_of": "2026-12-24T00:00-05:00",
+   "as_of": "2026-12-24T04:00-05:00",
    "availability_30d": 99.87,
    "daily": [
     {
@@ -553,14 +553,14 @@
    "up": 33
   },
   "smart": {
-   "as_of": "2026-12-24T00:05-05:00",
+   "as_of": "2026-12-24T04:05-05:00",
    "failing": 1,
    "passing": 30,
    "power_on_hours": 1923003,
    "tracked": 31
   },
   "speed": {
-   "as_of": "2026-12-23T03:44-05:00",
+   "as_of": "2026-12-24T03:40-05:00",
    "daily": [
     {
      "date": "2026-11-28",
@@ -717,20 +717,26 @@
      "down_mbps": 307.6,
      "ping_ms": 5.5,
      "up_mbps": 331.3
+    },
+    {
+     "date": "2026-12-24",
+     "down_mbps": 307.1,
+     "ping_ms": 5.6,
+     "up_mbps": 339.5
     }
    ],
    "latest": {
-    "down_mbps": 307.6,
-    "ping_ms": 5.5,
-    "up_mbps": 331.3
+    "down_mbps": 307.1,
+    "ping_ms": 5.6,
+    "up_mbps": 339.5
    }
   },
   "storage": {
    "all_healthy": true,
-   "as_of": "2026-12-24T00:05-05:00",
+   "as_of": "2026-12-24T04:05-05:00",
    "media": {
     "size": 95932389523456,
-    "used": 40395434065920
+    "used": 40395433955328
    },
    "media_used_daily": [
     {
@@ -839,17 +845,17 @@
     },
     {
      "date": "2026-12-24",
-     "used": 40395434065920
+     "used": 40395433955328
     }
    ],
    "pools": 3,
    "total": {
     "size": 98178657419264,
-    "used": 41250341818368
+    "used": 41257164279808
    }
   },
   "wan": {
-   "as_of": "2026-12-24T00:00-05:00",
+   "as_of": "2026-12-24T04:00-05:00",
    "daily": [
     {
      "date": "2026-11-28",
