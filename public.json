@@ -1,16 +1,16 @@
 {
- "generated": "2027-01-02T00:05-05:00",
+ "generated": "2027-01-02T04:05-05:00",
  "schema": 1,
  "sections": {
   "backups": {
-   "as_of": "2027-01-02T00:05-05:00",
+   "as_of": "2027-01-02T04:05-05:00",
    "jobs": 2,
    "last_success": "2027-01-01T23:45-05:00",
    "ok": true
   },
   "dns": {
-   "as_of": "2027-01-02T00:05-05:00",
-   "blocklist_domains": 556754,
+   "as_of": "2027-01-02T04:05-05:00",
+   "blocklist_domains": 555518,
    "daily": [
     {
      "blocked": 22480,
@@ -164,13 +164,13 @@
     }
    ],
    "last24h": {
-    "blocked": 19884,
-    "total": 82078
+    "blocked": 20130,
+    "total": 82126
    },
    "resolvers": 2
   },
   "drives": {
-   "as_of": "2027-01-02T00:05-05:00",
+   "as_of": "2027-01-02T04:05-05:00",
    "count": 30,
    "hdd": 24,
    "raw_bytes": 101043928645632,
@@ -180,21 +180,21 @@
   "nas": {
    "apps": 2,
    "apps_running": 2,
-   "as_of": "2027-01-02T00:05-05:00",
+   "as_of": "2027-01-02T04:05-05:00",
    "last_scrub": "2026-12-03T14:47-05:00",
    "scrub_errors": 0,
    "snapshots": 241,
-   "uptime_s": 297130,
+   "uptime_s": 311530,
    "vms": 6,
    "vms_running": 4
   },
   "plex": {
    "all_time": {
-    "plays": 34888,
+    "plays": 34889,
     "since": "2019-01-02",
-    "watched_s": 68993375
+    "watched_s": 68997531
    },
-   "as_of": "2027-01-02T00:05-05:00",
+   "as_of": "2027-01-02T04:05-05:00",
    "daily": [
     {
      "date": "2026-12-03",
@@ -440,11 +440,11 @@
    "last30": {
     "plays": 383,
     "streams": {
-     "direct_play": 322,
+     "direct_play": 323,
      "direct_stream": 2,
      "transcode": 47
     },
-    "viewers": 18,
+    "viewers": 17,
     "watched_s": 927822
    },
    "library": {
@@ -457,11 +457,11 @@
    }
   },
   "router": {
-   "as_of": "2027-01-02T00:00-05:00",
-   "uptime_s": 296508
+   "as_of": "2027-01-02T04:00-05:00",
+   "uptime_s": 310909
   },
   "services": {
-   "as_of": "2027-01-02T00:00-05:00",
+   "as_of": "2027-01-02T04:00-05:00",
    "availability_30d": 99.86,
    "daily": [
     {
@@ -589,21 +589,15 @@
    "up": 33
   },
   "smart": {
-   "as_of": "2027-01-02T00:05-05:00",
+   "as_of": "2027-01-02T04:05-05:00",
    "failing": 1,
    "passing": 30,
    "power_on_hours": 1928034,
    "tracked": 31
   },
   "speed": {
-   "as_of": "2027-01-01T03:45-05:00",
+   "as_of": "2027-01-02T03:36-05:00",
    "daily": [
-    {
-     "date": "2026-12-03",
-     "down_mbps": 307.1,
-     "ping_ms": 6.3,
-     "up_mbps": 341.1
-    },
     {
      "date": "2026-12-04",
      "down_mbps": 307.0,
@@ -777,20 +771,26 @@
      "down_mbps": 306.7,
      "ping_ms": 6.6,
      "up_mbps": 299.3
+    },
+    {
+     "date": "2027-01-02",
+     "down_mbps": 279.2,
+     "ping_ms": 7.3,
+     "up_mbps": 335.5
     }
    ],
    "latest": {
-    "down_mbps": 306.7,
-    "ping_ms": 6.6,
-    "up_mbps": 299.3
+    "down_mbps": 279.2,
+    "ping_ms": 7.3,
+    "up_mbps": 335.5
    }
   },
   "storage": {
    "all_healthy": true,
-   "as_of": "2027-01-02T00:05-05:00",
+   "as_of": "2027-01-02T04:05-05:00",
    "media": {
     "size": 95932389523456,
-    "used": 40493136371712
+    "used": 40495395360768
    },
    "media_used_daily": [
     {
@@ -935,17 +935,17 @@
     },
     {
      "date": "2027-01-02",
-     "used": 40493136371712
+     "used": 40495395360768
     }
    ],
    "pools": 3,
    "total": {
     "size": 98178657419264,
-    "used": 41395184394240
+    "used": 41406530371584
    }
   },
   "wan": {
-   "as_of": "2027-01-02T00:00-05:00",
+   "as_of": "2027-01-02T04:00-05:00",
    "daily": [
     {
      "date": "2026-12-03",
